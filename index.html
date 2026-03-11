@@ -1,0 +1,431 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Shield, 
+  Trophy, 
+  ArrowRight, 
+  RefreshCw, 
+  Users, 
+  Sword, 
+  Crown, 
+  Info,
+  Clock,
+  Zap
+} from 'lucide-react';
+
+/**
+ * Aplicación "Aventure Médiévale - Edition Multijoueur"
+ * Temporizador: 15 segundos.
+ * Sistema de puntuación: Base 1pt + (segundos restantes * 0.1)
+ */
+const App = () => {
+  const [gameState, setGameState] = useState('start'); 
+  const [teamCount, setTeamCount] = useState(2);
+  const [teams, setTeams] = useState([]);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(15);
+  const timerRef = useRef(null);
+
+  const teamColors = [
+    { bg: 'bg-blue-600', text: 'text-blue-900', light: 'bg-blue-50', border: 'border-blue-200', name: 'Les Lions Bleu' },
+    { bg: 'bg-red-600', text: 'text-red-900', light: 'bg-red-50', border: 'border-red-200', name: 'Les Dragons Rouges' },
+    { bg: 'bg-emerald-600', text: 'text-emerald-900', light: 'bg-emerald-50', border: 'border-emerald-200', name: 'Les Licornes Vertes' },
+    { bg: 'bg-amber-600', text: 'text-amber-900', light: 'bg-amber-50', border: 'border-amber-200', name: 'Les Phénix d\'Or' },
+  ];
+
+  const questions = [
+    {
+      id: 1,
+      image: "https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?auto=format&fit=crop&q=80&w=800",
+      question: "Quel était l'objectif principal des inventeurs au début du Moyen Âge ?",
+      options: [
+        { text: "Lutter contre la nature pour survivre et réduire la difficulté du travail.", isCorrect: true },
+        { text: "Remplacer l'Église par la technologie.", isCorrect: false },
+        { text: "Chercher la gloire publique.", isCorrect: false },
+        { text: "Produire de l'électricité.", isCorrect: false }
+      ],
+      fact: "À cette époque, inventer servait avant tout à survivre et à réduire la difficulté du travail quotidien !"
+    },
+    {
+      id: 2,
+      image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&q=80&w=800", 
+      question: "Conséquence de la révolution agricole sur l'éducation ?",
+      options: [
+        { text: "Agriculteurs devenus professeurs.", isCorrect: false },
+        { text: "Usage du fer à cheval como monnaie.", isCorrect: false },
+        { text: "Transport rapide des livres par chevaux.", isCorrect: false },
+        { text: "La nourriture abondante a libéré du temps pour l'étude.", isCorrect: true }
+      ],
+      fact: "Grâce aux chevaux, les hommes ont eu plus de temps pour étudier !"
+    },
+    {
+      id: 3,
+      image: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=800", 
+      question: "Premier livre majeur imprimé par Gutenberg ?",
+      options: [
+        { text: "Grammaire latine.", isCorrect: false },
+        { text: "Le Catholicon.", isCorrect: false },
+        { text: "Le Jikji sim kyong.", isCorrect: false },
+        { text: "La Bible.", isCorrect: true }
+      ],
+      fact: "La Bible à 42 lignes est l'œuvre la plus célèbre de Gutenberg !"
+    },
+    {
+      id: 4,
+      image: "https://images.unsplash.com/photo-1590856029826-c7a73142bbf1?auto=format&fit=crop&q=80&w=800",
+      question: "Métaux de l'alliage de Gutenberg ?",
+      options: [
+        { text: "Or, Argent et Cuivre.", isCorrect: false },
+        { text: "Bronze, Zinc et Aluminium.", isCorrect: false },
+        { text: "Fer, Acier et Carbone.", isCorrect: false },
+        { text: "Plomb, Antimoine et Étain.", isCorrect: true }
+      ],
+      fact: "Ce mélange especial permettait aux lettres de ne pas se casser !"
+    },
+    {
+      id: 5,
+      image: "https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&q=80&w=800",
+      question: "Pourquoi le papier a déclenché la révolution ?",
+      options: [
+        { text: "Interdiction du parchemin par l'Église.", isCorrect: false },
+        { text: "Plus solide que la peau.", isCorrect: false },
+        { text: "4 fois moins cher que le parchemin.", isCorrect: true },
+        { text: "Encre à l'huile uniquement sur papier.", isCorrect: false }
+      ],
+      fact: "Le papier était bien moins cher, permettant d'imprimer massivement !"
+    },
+    {
+      id: 6,
+      image: "https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?auto=format&fit=crop&q=80&w=800",
+      question: "Rôle des 'étudiants pauvres' ?",
+      options: [
+        { text: "Gardiens de bibliothèques.", isCorrect: false },
+        { text: "Fabricants de parchemin.", isCorrect: false },
+        { text: "Traducteurs officiels.", isCorrect: false },
+        { text: "Copistes pour les étudiants riches.", isCorrect: true }
+      ],
+      fact: "Ils étaient les photocopieuses humaines de l'époque !"
+    },
+    {
+      id: 7,
+      image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&q=80&w=800",
+      question: "Argument des copistes contre l'imprimerie ?",
+      options: [
+        { text: "L'imprimerie ne faisait pas de latin.", isCorrect: false },
+        { text: "L'encre était toxique.", isCorrect: false },
+        { text: "Trop cher à entretenir.", isCorrect: false },
+        { text: "Manque de lettrines artistiques.", isCorrect: true }
+      ],
+      fact: "Les copistes pensaient que les machines manquaient de talent artistique !"
+    },
+    {
+      id: 8,
+      image: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&q=80&w=800",
+      question: "Impact intellectuel majeur de l'imprimerie ?",
+      options: [
+        { text: "Obligation de posséder une Bible.", isCorrect: false },
+        { text: "Arrêt de l'enseignement oral.", isCorrect: false },
+        { text: "Développement de l'esprit critique.", isCorrect: true },
+        { text: "Suppression des anciens manuscrits.", isCorrect: false }
+      ],
+      fact: "L'imprimerie a aidé les gens à penser par eux-mêmes !"
+    }
+  ];
+
+  useEffect(() => {
+    if (gameState === 'playing' && !showFeedback) {
+      if (timeLeft > 0) {
+        timerRef.current = setTimeout(() => setTimeLeft(prev => prev - 1), 1000);
+      } else {
+        handleTimeout();
+      }
+    }
+    return () => clearTimeout(timerRef.current);
+  }, [timeLeft, gameState, showFeedback]);
+
+  const handleTimeout = () => {
+    setTeams(prev => {
+      const updated = prev.map(team => {
+        if (!team.hasAnswered) {
+          return { ...team, hasAnswered: true, lastCorrect: false, lastAnswerIdx: -1, lastPoints: 0 };
+        }
+        return team;
+      });
+      setShowFeedback(true);
+      return updated;
+    });
+  };
+
+  const startGame = () => {
+    const initialTeams = Array.from({ length: teamCount }, (_, i) => ({
+      id: i,
+      name: teamColors[i].name,
+      score: 0,
+      color: teamColors[i],
+      hasAnswered: false,
+      lastAnswerIdx: null,
+      lastCorrect: false,
+      lastPoints: 0
+    }));
+    setTeams(initialTeams);
+    setTimeLeft(15);
+    setGameState('playing');
+  };
+
+  const handleTeamAnswer = (teamId, optionIdx, isCorrect) => {
+    const bonus = isCorrect ? (timeLeft * 0.1) : 0;
+    const totalEarned = isCorrect ? (1 + bonus) : 0;
+
+    setTeams(prev => {
+      const updated = prev.map(team => 
+        team.id === teamId 
+          ? { 
+              ...team, 
+              score: team.score + totalEarned, 
+              hasAnswered: true, 
+              lastCorrect: isCorrect, 
+              lastAnswerIdx: optionIdx,
+              lastPoints: totalEarned
+            }
+          : team
+      );
+      
+      if (updated.every(t => t.hasAnswered)) {
+        setShowFeedback(true);
+        clearTimeout(timerRef.current);
+      }
+      return updated;
+    });
+  };
+
+  const nextQuestion = () => {
+    setShowFeedback(false);
+    setTimeLeft(15);
+    setTeams(prev => prev.map(t => ({ ...t, hasAnswered: false, lastAnswerIdx: null, lastPoints: 0 })));
+    if (currentQuestion + 1 < questions.length) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      setGameState('result');
+    }
+  };
+
+  const resetGame = () => {
+    setCurrentQuestion(0);
+    setGameState('start');
+  };
+
+  return (
+    <div className="min-h-screen bg-stone-200 font-serif text-gray-900 p-2 md:p-6 flex flex-col items-center justify-center relative overflow-hidden">
+      
+      <div className="max-w-5xl w-full bg-[#fdfaf1] rounded-[2rem] shadow-2xl overflow-hidden border-4 border-double border-amber-900/20 relative z-10 flex flex-col md:flex-row min-h-[650px]">
+        
+        {/* PANTALLA INICIAL */}
+        {gameState === 'start' && (
+          <div className="w-full animate-in fade-in duration-500 text-center p-6 flex flex-col items-center justify-center">
+             <div className="bg-amber-50 w-20 h-20 rounded-full flex items-center justify-center mb-6 border-4 border-amber-900/30 shadow-xl">
+                <Shield size={40} className="text-amber-900" />
+              </div>
+              <h1 className="text-4xl font-black text-amber-950 mb-2 tracking-tighter uppercase italic">Tournoi du Savoir</h1>
+              <p className="text-lg text-stone-700 mb-2 italic">15 secondes par parchemin.</p>
+              <p className="text-sm text-amber-800 mb-8 font-bold flex items-center gap-2">
+                <Zap size={14} /> Bonus de vitesse : +0.1pt par seconde restante !
+              </p>
+              
+              <div className="flex flex-col items-center gap-6">
+                <div className="flex items-center gap-3 bg-stone-100 p-2 rounded-2xl border-2 border-stone-200">
+                  {[1, 2, 3, 4].map(n => (
+                    <button 
+                      key={n}
+                      onClick={() => setTeamCount(n)}
+                      className={`w-12 h-12 rounded-xl font-bold text-lg transition-all ${teamCount === n ? 'bg-amber-900 text-white shadow-lg scale-110' : 'bg-white text-stone-400 hover:text-amber-900'}`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+                <button 
+                  onClick={startGame}
+                  className="bg-amber-950 hover:bg-black text-white text-xl font-bold py-4 px-12 rounded-xl shadow-2xl transition-all transform hover:scale-105 active:scale-95 flex items-center gap-3 border-b-4 border-amber-600 uppercase tracking-widest"
+                >
+                  Commencer <Sword size={20} />
+                </button>
+              </div>
+          </div>
+        )}
+
+        {/* PANTALLA DE JUEGO */}
+        {gameState === 'playing' && (
+          <>
+            {/* Sidebar de Clasificación */}
+            <div className="md:w-32 bg-stone-100/50 border-r-2 border-amber-900/10 p-3 flex flex-row md:flex-col gap-2 overflow-x-auto">
+              <h3 className="hidden md:block text-[9px] font-black text-amber-900 uppercase tracking-widest mb-2 opacity-50 text-center">Scores</h3>
+              {teams.map(team => (
+                <div key={team.id} className={`flex-1 md:flex-none p-2 rounded-xl border flex flex-col items-center transition-all ${team.color.light} ${team.color.border}`}>
+                  <span className="text-[8px] font-black uppercase truncate leading-none mb-1 opacity-70">{team.name.split(' ')[1]}</span>
+                  <span className="text-sm font-black text-amber-950 leading-none">{team.score.toFixed(1)}</span>
+                </div>
+              ))}
+              
+              <div className={`mt-auto p-2 rounded-xl border-2 flex flex-col items-center transition-colors ${timeLeft <= 5 ? 'bg-red-100 border-red-300 text-red-600 animate-pulse' : 'bg-white border-stone-200 text-amber-900'}`}>
+                <Clock size={16} />
+                <span className="text-lg font-black">{timeLeft}s</span>
+              </div>
+            </div>
+
+            {/* Area Principal */}
+            <div className="flex-1 flex flex-col max-h-[90vh]">
+              {/* Barra de Tiempo Superior */}
+              <div className="h-1 w-full bg-stone-200 overflow-hidden">
+                <div 
+                  className={`h-full transition-all duration-1000 ease-linear ${timeLeft <= 5 ? 'bg-red-500' : 'bg-amber-600'}`}
+                  style={{ width: `${(timeLeft / 15) * 100}%` }}
+                ></div>
+              </div>
+
+              {/* Pregunta e Imagen */}
+              <div className="p-4 border-b border-amber-900/10 bg-white/50">
+                 <div className="flex gap-4 items-center">
+                    <div className="w-16 h-16 shrink-0 rounded-lg overflow-hidden border-2 border-amber-900/20">
+                        <img src={questions[currentQuestion].image} className="w-full h-full object-cover" alt="Quest" />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[9px] font-black text-amber-800 uppercase tracking-widest block">Parchemin {currentQuestion + 1} / {questions.length}</span>
+                          {timeLeft > 0 && !showFeedback && (
+                            <span className="text-[8px] font-bold bg-amber-200 text-amber-800 px-1.5 py-0.5 rounded flex items-center gap-1">
+                              <Zap size={8} /> +{(timeLeft * 0.1).toFixed(1)} bonus
+                            </span>
+                          )}
+                        </div>
+                        <h2 className="text-base md:text-lg font-black text-stone-900 leading-tight">
+                        {questions[currentQuestion].question}
+                        </h2>
+                    </div>
+                 </div>
+              </div>
+
+              {/* Leyenda de Respuestas */}
+              <div className="p-3 bg-amber-50/50 border-b border-amber-900/5">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                   {questions[currentQuestion].options.map((opt, idx) => (
+                     <div key={idx} className="flex items-start gap-2">
+                        <span className="w-4 h-4 rounded bg-amber-900 text-white text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5">{String.fromCharCode(65 + idx)}</span>
+                        <span className="text-[11px] font-serif italic text-stone-700 leading-tight">{opt.text}</span>
+                     </div>
+                   ))}
+                </div>
+              </div>
+
+              {/* Controles de Equipos */}
+              <div className="flex-1 overflow-y-auto p-4 bg-[#fffefc] relative">
+                 <div className="flex flex-row justify-around gap-2 h-full min-h-[300px]">
+                   {teams.map(team => (
+                     <div key={team.id} className={`flex-1 max-w-[120px] rounded-2xl border-2 p-2 flex flex-col items-center transition-all ${team.hasAnswered && !showFeedback ? 'opacity-30' : 'opacity-100 shadow-sm'} ${team.color.light} ${team.color.border}`}>
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${team.color.bg} text-white mb-2 shadow-inner shrink-0 relative`}>
+                            <Users size={14} />
+                            {showFeedback && team.lastCorrect && (
+                              <div className="absolute -top-1 -right-1 bg-yellow-400 text-amber-900 rounded-full p-0.5 border border-white animate-bounce">
+                                <Zap size={10} fill="currentColor" />
+                              </div>
+                            )}
+                        </div>
+                        <span className="text-[9px] font-black uppercase text-center mb-4 leading-none h-4">{team.name.split(' ')[1]}</span>
+
+                        <div className="flex flex-col gap-2 w-full">
+                           {questions[currentQuestion].options.map((opt, idx) => (
+                             <button
+                               key={idx}
+                               disabled={team.hasAnswered || showFeedback}
+                               onClick={() => handleTeamAnswer(team.id, idx, opt.isCorrect)}
+                               className={`
+                                 w-full py-3 rounded-lg font-black text-sm flex items-center justify-center transition-all border-b-2
+                                 ${showFeedback 
+                                   ? opt.isCorrect 
+                                     ? 'bg-green-600 border-green-800 text-white scale-105 z-10' 
+                                     : team.lastAnswerIdx === idx ? 'bg-red-500 border-red-700 text-white' : 'bg-stone-50 border-stone-100 opacity-20'
+                                   : team.hasAnswered 
+                                     ? team.lastAnswerIdx === idx ? 'bg-stone-800 text-white border-black' : 'bg-stone-100 text-stone-300 border-stone-200'
+                                     : 'bg-white border-stone-300 text-stone-700 hover:bg-amber-100 hover:border-amber-400'
+                                 }
+                               `}
+                             >
+                               {String.fromCharCode(65 + idx)}
+                             </button>
+                           ))}
+                        </div>
+                        
+                        {team.hasAnswered && (
+                          <div className={`mt-2 text-[9px] font-black uppercase italic text-center ${showFeedback ? (team.lastCorrect ? 'text-green-600' : 'text-red-500') : 'text-stone-400 animate-pulse'}`}>
+                            {showFeedback ? (
+                              team.lastCorrect ? `+${team.lastPoints.toFixed(1)} pts` : "Échec"
+                            ) : (
+                              team.lastAnswerIdx === -1 ? "Temps fini" : "Prêt"
+                            )}
+                          </div>
+                        )}
+                     </div>
+                   ))}
+                 </div>
+
+                 {showFeedback && (
+                   <div className="absolute inset-x-4 bottom-4 p-4 rounded-2xl bg-amber-950 text-amber-50 animate-in slide-in-from-bottom-4 duration-500 shadow-2xl border-t-4 border-amber-400 z-20">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Info size={12} className="text-amber-400" />
+                        <span className="text-[9px] font-black uppercase tracking-widest">Le Savoir des Anciens</span>
+                      </div>
+                      <p className="text-xs font-serif italic mb-4 leading-snug">"{questions[currentQuestion].fact}"</p>
+                      <button 
+                        onClick={nextQuestion}
+                        className="w-full bg-white text-amber-950 py-2 rounded-xl font-black text-[10px] flex items-center justify-center gap-2 hover:bg-amber-100 transition-all uppercase tracking-widest shadow-lg"
+                      >
+                        {currentQuestion + 1 === questions.length ? 'Résultats Finaux' : 'Prochain Parchemin'} <ArrowRight size={12} />
+                      </button>
+                   </div>
+                 )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* RESULTADOS FINALES */}
+        {gameState === 'result' && (
+          <div className="w-full animate-in zoom-in-95 duration-700 p-8 text-center flex flex-col items-center justify-center">
+            <Trophy size={60} className="text-amber-500 mb-6 drop-shadow-lg" />
+            <h2 className="text-3xl font-black text-amber-950 mb-8 italic uppercase tracking-widest">Le Podium du Savoir</h2>
+            
+            <div className="grid gap-3 w-full max-w-sm mb-10">
+              {[...teams].sort((a, b) => b.score - a.score).map((team, idx) => (
+                <div key={team.id} className={`p-4 rounded-xl flex items-center justify-between border-b-2 ${idx === 0 ? 'bg-amber-100 border-amber-300 scale-105 shadow-md' : 'bg-stone-100 border-stone-200'}`}>
+                  <div className="flex items-center gap-3">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs ${idx === 0 ? 'bg-amber-900 text-white' : 'bg-stone-300 text-stone-600'}`}>
+                      {idx === 0 ? <Crown size={14} /> : idx + 1}
+                    </div>
+                    <div className="text-left">
+                      <div className="text-[10px] font-black text-stone-400 uppercase tracking-tighter leading-none">{team.name}</div>
+                      <div className="text-lg font-black text-amber-950">{team.score.toFixed(1)} <small className="text-[10px] opacity-40">Points</small></div>
+                    </div>
+                  </div>
+                  {idx === 0 && <span className="bg-amber-900 text-white text-[8px] px-2 py-0.5 rounded-full font-black uppercase tracking-widest">Gagnant</span>}
+                </div>
+              ))}
+            </div>
+
+            <button onClick={resetGame} className="bg-amber-950 hover:bg-black text-white font-bold py-4 px-10 rounded-xl flex items-center gap-3 transition-all shadow-xl uppercase text-sm tracking-widest">
+              <RefreshCw size={18} /> Rejouer le Tournoi
+            </button>
+          </div>
+        )}
+      </div>
+
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lora:ital,wght@0,400;0,700;1,400&display=swap');
+        .font-serif { font-family: 'Lora', serif; }
+        h1, h2, h3, h4, button, span { font-family: 'Cinzel', serif; }
+      `}</style>
+      
+      <div className="fixed inset-0 pointer-events-none opacity-[0.05] bg-[#996515] mix-blend-color"></div>
+    </div>
+  );
+};
+
+export default App;
